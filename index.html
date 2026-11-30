@@ -102,7 +102,10 @@
     .ed { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; margin: -4px 0 16px;
       padding: 8px 14px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent);
       border-radius: 10px; font-size: 14px; color: var(--text); text-decoration: none; }
-    .ed:hover { background: var(--hover); }
+    .ed-main { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; flex: 1; color: inherit; text-decoration: none; }
+    .ed-main:hover .upd { color: var(--accent); }
+    .ed-est { color: var(--muted); font-size: 12.5px; text-decoration: none; border-left: 1px solid var(--line); padding-left: 14px; white-space: nowrap; }
+    .ed-est:hover { color: var(--accent); }
     .ed b { font-weight: 700; }
     .ed .n { font-size: 17px; font-weight: 800; }
     .ed .upd { margin-left: auto; color: var(--muted); font-size: 12.5px; }
@@ -117,9 +120,11 @@
       <input id="search" type="search" placeholder="Search links…" title="Press / to jump here" autocomplete="off" />
     </header>
 
-    <a class="ed" id="ed" href="https://bi.rvh.on.ca:8444/CGMHSEQ_PublicFacing/" target="_blank" rel="noopener">
-      <b>CGMH ED now</b><span id="ed-body">Loading…</span><span class="upd" id="ed-upd"></span>
-    </a>
+    <div class="ed" id="ed">
+      <a class="ed-main" href="https://bi.rvh.on.ca:8444/CGMHSEQ_PublicFacing/" target="_blank" rel="noopener" title="CGMH Smart ED Queue">
+        <b>CGMH ED now</b><span id="ed-body">Loading…</span><span class="upd" id="ed-upd"></span></a>
+      <a class="ed-est" href="https://erstat.ca/hospitals/on/collingwood-general-and-marine-hospital" target="_blank" rel="noopener" title="ERstat model estimate, not published by CGMH">Predicted wait (ERstat) ↗</a>
+    </div>
 
     <!--
       HOW TO ADD A LINK
