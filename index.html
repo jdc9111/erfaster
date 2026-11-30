@@ -72,12 +72,16 @@
     .c-purple { --sc: #7048c2; --st: #f1ecfa; }
     .c-amber  { --sc: #b7680a; --st: #fdf3e4; }
     .c-green  { --sc: #3c8a2e; --st: #edf6ea; }
+    .c-red    { --sc: #c2410c; --st: #fdeee6; }
+    .c-slate  { --sc: #4a5a70; --st: #eef1f5; }
     @media (prefers-color-scheme: dark) {
       .c-blue   { --sc: #7fadf5; --st: #1c2636; }
       .c-teal   { --sc: #5fd0c3; --st: #16292a; }
       .c-purple { --sc: #b59cf0; --st: #251f35; }
       .c-amber  { --sc: #f1b25c; --st: #2e2416; }
       .c-green  { --sc: #8fd07f; --st: #1d2a1a; }
+      .c-red    { --sc: #f59a6b; --st: #2e1f18; }
+      .c-slate  { --sc: #a9b6c8; --st: #20252d; }
     }
     ul { list-style: none; margin: 0; padding: 0; }
     li + li { border-top: 1px solid var(--line); }
@@ -136,10 +140,6 @@
       <section class="c-teal">
         <h2>Tools &amp; websites</h2>
         <ul>
-          <li><a href="ortho.html">
-            <img class="icon" src="images/bone.svg" alt="" width="22" height="22" />
-            <span class="name">CGMH Ortho Referrals (Non-Local)<span class="note">Fracture clinic follow-up for out-of-town patients, by region</span></span>
-            <span class="tag">PAGE</span></a></li>
           <li><a href="https://erhelper.ca/paeds-abx" target="_blank" rel="noopener">
             <img class="icon" src="images/erhelper.svg" alt="" width="22" height="22" />
             <span class="name">ER Helper: Paeds Antibiotics<span class="note">Weight-based outpatient doses: AOM, pneumonia, strep, UTI, skin</span></span>
@@ -148,6 +148,22 @@
             <img class="icon" src="images/feverfixer.svg" alt="" width="22" height="22" />
             <span class="name">FeverFixer<span class="note">Fever &amp; pain medicine dosing for kids</span></span>
             <span class="tag">WEB</span></a></li>
+        </ul>
+      </section>
+
+      <section class="c-red">
+        <h2>Ortho referrals (non-local)</h2>
+        <ul>
+          <li><a href="ortho.html">
+            <img class="icon" src="images/bone.svg" alt="" width="22" height="22" />
+            <span class="name">CGMH Ortho Referrals (Non-Local)<span class="note">Fracture clinic follow-up for out-of-town patients, by region</span></span>
+            <span class="tag">PAGE</span></a></li>
+        </ul>
+      </section>
+
+      <section class="c-slate">
+        <h2>Billing</h2>
+        <ul>
           <li><a href="https://shiftcodes.ca" target="_blank" rel="noopener">
             <img class="icon" src="images/shiftcodes.svg" alt="" width="22" height="22" />
             <span class="name">ShiftCodes<span class="note">OHIP billing codes for emergency medicine</span></span>
