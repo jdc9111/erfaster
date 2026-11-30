@@ -63,6 +63,22 @@
       font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
       color: var(--muted); border-bottom: 1px solid var(--line);
     }
+    /* Section colours: each section sets --sc (strong) and --st (tint) */
+    section { border-top: 3px solid var(--sc, var(--line)); }
+    section h2 { background: var(--st, transparent); color: var(--sc, var(--muted)); }
+    section li a:hover, section li a:focus { background: var(--st, var(--hover)); }
+    .c-blue   { --sc: #2563c9; --st: #eaf1fc; }
+    .c-teal   { --sc: #0f8a7e; --st: #e6f5f3; }
+    .c-purple { --sc: #7048c2; --st: #f1ecfa; }
+    .c-amber  { --sc: #b7680a; --st: #fdf3e4; }
+    .c-green  { --sc: #3c8a2e; --st: #edf6ea; }
+    @media (prefers-color-scheme: dark) {
+      .c-blue   { --sc: #7fadf5; --st: #1c2636; }
+      .c-teal   { --sc: #5fd0c3; --st: #16292a; }
+      .c-purple { --sc: #b59cf0; --st: #251f35; }
+      .c-amber  { --sc: #f1b25c; --st: #2e2416; }
+      .c-green  { --sc: #8fd07f; --st: #1d2a1a; }
+    }
     ul { list-style: none; margin: 0; padding: 0; }
     li + li { border-top: 1px solid var(--line); }
     li a {
@@ -99,7 +115,7 @@
 
     <div class="grid">
 
-      <section>
+      <section class="c-blue">
         <h2>Requisitions &amp; forms</h2>
         <ul>
           <li><a href="forms/cgmh_mri_requisition.pdf" target="_blank" rel="noopener">
@@ -120,7 +136,7 @@
         </ul>
       </section>
 
-      <section>
+      <section class="c-teal">
         <h2>Tools &amp; websites</h2>
         <ul>
           <li><a href="ortho.html">
@@ -134,7 +150,7 @@
         </ul>
       </section>
 
-      <section>
+      <section class="c-purple">
         <h2>Referrals</h2>
         <ul>
           <li><a href="forms/med1_referral_fillable.pdf" target="_blank" rel="noopener">
@@ -149,7 +165,7 @@
         </ul>
       </section>
 
-      <section>
+      <section class="c-amber">
         <h2>Patient handouts</h2>
         <ul>
           <li><a href="https://www.rvh.on.ca/wp-content/uploads/2021/04/Stroke-Prevention-Clinic-Information-for-Patients-and-Families.pdf" target="_blank" rel="noopener">
@@ -158,7 +174,7 @@
         </ul>
       </section>
 
-      <section>
+      <section class="c-green">
         <h2>Clinical references</h2>
         <ul>
           <li class="empty">Add clinical PDFs and guidelines here</li>
