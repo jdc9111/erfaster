@@ -99,6 +99,13 @@
     }
     .tag.pdf { color: var(--accent); }
     .empty { padding: 10px 14px; color: var(--muted); font-size: 13px; font-style: italic; }
+    .ed { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; margin: -4px 0 16px;
+      padding: 8px 14px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+      border-radius: 10px; font-size: 14px; color: var(--text); text-decoration: none; }
+    .ed:hover { background: var(--hover); }
+    .ed b { font-weight: 700; }
+    .ed .n { font-size: 17px; font-weight: 800; }
+    .ed .upd { margin-left: auto; color: var(--muted); font-size: 12.5px; }
     #nomatch { display: none; color: var(--muted); padding: 24px 0; text-align: center; }
     footer { margin-top: 24px; color: var(--muted); font-size: 12.5px; text-align: center; }
   </style>
@@ -109,6 +116,10 @@
       <a class="logo" href="/"><span>ER</span>FASTER</a>
       <input id="search" type="search" placeholder="Search links…" title="Press / to jump here" autocomplete="off" />
     </header>
+
+    <a class="ed" id="ed" href="https://bi.rvh.on.ca:8444/CGMHSEQ_PublicFacing/" target="_blank" rel="noopener">
+      <b>CGMH ED now</b><span id="ed-body">Loading…</span><span class="upd" id="ed-upd"></span>
+    </a>
 
     <!--
       HOW TO ADD A LINK
@@ -229,6 +240,27 @@
   </div>
 
   <script>
+    // Live CGMH ED numbers, via the Netlify function in netlify/functions/cgmh-ed.mjs.
+    (function () {
+      var api = "/api/cgmh-ed";
+      var p = new URLSearchParams(location.search).get("ed");
+      if (p && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) api = p;
+      var body = document.getElementById("ed-body"), upd = document.getElementById("ed-upd");
+      function load() {
+        fetch(api, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+          if (d.error || d.waiting == null) throw new Error(d.error);
+          body.innerHTML = "<span class=n>" + d.waiting + "</span> waiting &middot; <span class=n>" + d.inTreatment +
+            "</span> in treatment &middot; <span class=n>" + d.total + "</span> total";
+          var t = (d.updated || "").replace(/^\S+\s+/, "").replace(/:\d\d\s/, " ");
+          upd.textContent = t ? "Updated " + t + " ↗" : "↗";
+        }).catch(function () {
+          body.textContent = "Wait-time numbers unavailable. Open the CGMH Smart ED Queue";
+          upd.textContent = "↗";
+        });
+      }
+      load();
+      setInterval(load, 120000);
+    })();
     // Quick filter: hides links (and empty sections) that don't match the search box.
     var box = document.getElementById('search');
     box.addEventListener('input', function () {
