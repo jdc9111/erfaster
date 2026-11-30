@@ -1,91 +1,159 @@
-<html>
-  <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Tools to help provide better, safer care faster in Emergency Departments.  Built by people who work in Emergency Departments.">
-    <meta charset="UTF-8" />
-    <title>ERFaster</title>
-    <link rel="stylesheet" type="text/css" href="styles2.css" />
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/bulma@0.9.1/css/bulma.min.css"
-    />
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Quick links for the ER physician on shift: forms, clinical references and tools." />
+  <title>ERFaster</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --text: #1b1f24;
+      --muted: #5f6b7a;
+      --line: #e3e7ec;
+      --accent: #d7261e;
+      --hover: #fff3f2;
+      --tag-bg: #eef1f5;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121417;
+        --panel: #1b1e23;
+        --text: #e8eaed;
+        --muted: #9aa4b1;
+        --line: #2c3139;
+        --accent: #ff5a4f;
+        --hover: #2a1f1f;
+        --tag-bg: #2a2f37;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    header {
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .logo { font-weight: 800; font-size: 22px; letter-spacing: -0.5px; text-decoration: none; color: var(--text); }
+    .logo span { background: var(--accent); color: #fff; padding: 0 6px; border-radius: 4px; margin-right: 2px; }
+    #search {
+      flex: 1; min-width: 200px;
+      padding: 9px 12px; font-size: 15px;
+      border: 1px solid var(--line); border-radius: 8px;
+      background: var(--panel); color: var(--text);
+    }
+    #search:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    .grid {
+      display: grid; gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      align-items: start;
+    }
+    section {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+      overflow: hidden;
+    }
+    section h2 {
+      margin: 0; padding: 10px 14px;
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--muted); border-bottom: 1px solid var(--line);
+    }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li + li { border-top: 1px solid var(--line); }
+    li a {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; color: var(--text); text-decoration: none;
+    }
+    li a:hover, li a:focus { background: var(--hover); }
+    li a .name { flex: 1; }
+    li a .note { display: block; font-size: 12.5px; color: var(--muted); }
+    .tag {
+      font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
+      background: var(--tag-bg); color: var(--muted); flex-shrink: 0;
+    }
+    .tag.pdf { color: var(--accent); }
+    .empty { padding: 10px 14px; color: var(--muted); font-size: 13px; font-style: italic; }
+    #nomatch { display: none; color: var(--muted); padding: 24px 0; text-align: center; }
+    footer { margin-top: 24px; color: var(--muted); font-size: 12.5px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="logo" href="/"><span>ER</span>FASTER</a>
+      <input id="search" type="search" placeholder="Search links…" title="Press / to jump here" autocomplete="off" />
+    </header>
 
-    <script src="https://code.iconify.design/1/1.0.7/iconify.min.js"></script>
-
-    <!-- Global site tag (gtag.js) - Google Analytics -->
-        <script async src="https://www.googletagmanager.com/gtag/js?id=UA-167835951-1"></script>
-        <script>
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-
-          gtag('config', 'UA-167835951-1');
-        </script>
-
-
-  </head>
-  <body>
-    <div class="container">
-    <div class="mt-4 mb-4">
-      <img class="banner" src="images/erFasterLogo (1).svg" alt="EFfaster banner"/>
-    </div>
+    <!--
+      HOW TO ADD A LINK
+      Copy one <li> line into the right section and change the href, name, note and tag.
+      Tag: <span class="tag pdf">PDF</span> for PDFs, <span class="tag">WEB</span> for websites.
+      To add a new section, copy a whole <section> block.
+    -->
 
     <div class="grid">
-      <div class="card">
-        <a href="forms/cgmh_outpatient_referrral_form.pdf">
-          <div class="card-image">
-            <figure class="image is-4by3">
-              <img
-                src="images/outpatientReferralForm.png"
-                alt="outpatient referral form"
-              />
-            </figure>
-          </div>
-          <div class="card-content">
-            <p class="title is-4">CGMH Emergency Department</p>
-            <p class="subtitle is-6">
-              Generic fillable referrlal form for outpatient follow-up.
-            </p>
-          </div>
-        </a>
-      </div>
 
-      <div class="card">
-        <a href="forms/cgmhForm1.pdf">
-          <div class="card-image">
-            <figure class="image is-4by3">
-              <img src="images/form1.png" alt="Form 1" />
-            </figure>
-          </div>
-          <div class="card-content">
-            <p class="title is-4">Form 1</p>
-            <p class="subtitle is-6">
-              Pre-populated with address, date and some other magic.
-            </p>
-          </div>
-        </a>
-      </div>
+      <section>
+        <h2>Forms</h2>
+        <ul>
+          <li><a href="forms/cgmh_outpatient_referrral_form.pdf" target="_blank" rel="noopener">
+            <span class="name">Outpatient Referral Form<span class="note">CGMH ED, fillable, for outpatient follow-up</span></span>
+            <span class="tag pdf">PDF</span></a></li>
+          <li><a href="forms/cgmhForm1.pdf" target="_blank" rel="noopener">
+            <span class="name">Form 1<span class="note">Pre-populated with address and date</span></span>
+            <span class="tag pdf">PDF</span></a></li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Clinical references</h2>
+        <ul>
+          <li class="empty">Add clinical PDFs and guidelines here</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Tools &amp; websites</h2>
+        <ul>
+          <li class="empty">Add calculators and websites here</li>
+        </ul>
+      </section>
+
     </div>
 
-    <hr />
+    <p id="nomatch">No links match your search.</p>
 
-    <div class="footer">
-        <div class="py-3">
-            <div class="py-5 footerprose has-text-centered">
-                We build online tools for Emergency Departments that improve patient
-                care, reduce risk and increase efficiency. Custom pre-populated fillable PDF forms, websites, etc.  <br></br> Built by people who
-                work in Emergency Departments. Let us know how we can help your department. 
-            </div>
-              
-                <div class="has-text-centered mt-4">
-                <a href="https://twitter.com/erfaster">
-                  <span class="iconify" data-icon="logos:twitter" data-width="40">
-                </a>
-                </div>
-            </div>
-          </div>
+    <footer>ERFaster: tools for the ER, built by people who work in the ER.</footer>
   </div>
-  
-        </body>
 
+  <script>
+    // Quick filter: hides links (and empty sections) that don't match the search box.
+    var box = document.getElementById('search');
+    box.addEventListener('input', function () {
+      var q = box.value.trim().toLowerCase();
+      var any = false;
+      document.querySelectorAll('section').forEach(function (sec) {
+        var shown = 0;
+        sec.querySelectorAll('li').forEach(function (li) {
+          var hit = !q || (!li.classList.contains('empty') && li.textContent.toLowerCase().indexOf(q) !== -1);
+          if (li.classList.contains('empty') && q) hit = false;
+          li.style.display = hit ? '' : 'none';
+          if (hit) shown++;
+        });
+        sec.style.display = shown ? '' : 'none';
+        if (shown) any = true;
+      });
+      document.getElementById('nomatch').style.display = any ? 'none' : 'block';
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === '/' && document.activeElement !== box) { e.preventDefault(); box.focus(); }
+      if (e.key === 'Escape') { box.value = ''; box.dispatchEvent(new Event('input')); box.blur(); }
+    });
+  </script>
+</body>
 </html>
