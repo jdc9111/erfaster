@@ -104,8 +104,10 @@
       border-radius: 10px; font-size: 14px; color: var(--text); text-decoration: none; }
     .ed-main { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; flex: 1; color: inherit; text-decoration: none; }
     .ed-main:hover .upd { color: var(--accent); }
-    .ed-est { color: var(--muted); font-size: 12.5px; text-decoration: none; border-left: 1px solid var(--line); padding-left: 14px; white-space: nowrap; }
+    .ed-est { color: var(--muted); font-size: 12.5px; text-decoration: none; border-left: 1px solid var(--line); padding-left: 14px; }
     .ed-est:hover { color: var(--accent); }
+    .ed-est .est { color: var(--text); font-size: 15px; font-weight: 800; }
+    .ed-est .low { font-style: italic; }
     .ed b { font-weight: 700; }
     .ed .n { font-size: 17px; font-weight: 800; }
     .ed .upd { margin-left: auto; color: var(--muted); font-size: 12.5px; }
@@ -123,7 +125,7 @@
     <div class="ed" id="ed">
       <a class="ed-main" href="https://bi.rvh.on.ca:8444/CGMHSEQ_PublicFacing/" target="_blank" rel="noopener" title="CGMH Smart ED Queue">
         <b>CGMH ED now</b><span id="ed-body">Loading…</span><span class="upd" id="ed-upd"></span></a>
-      <a class="ed-est" href="https://erstat.ca/hospitals/on/collingwood-general-and-marine-hospital" target="_blank" rel="noopener" title="ERstat model estimate, not published by CGMH">Predicted wait (ERstat) ↗</a>
+      <a class="ed-est" href="https://erstat.ca/hospitals/on/collingwood-general-and-marine-hospital" target="_blank" rel="noopener" title="ERstat model estimate from similar hospitals, not a CGMH measurement. Checked against finished visits it has tended to run low." id="ed-est">Predicted wait (ERstat) ↗</a>
     </div>
 
     <!--
@@ -259,7 +261,9 @@
       var api = "/api/cgmh-ed";
       var p = new URLSearchParams(location.search).get("ed");
       if (p && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) api = p;
-      var body = document.getElementById("ed-body"), upd = document.getElementById("ed-upd");
+      var body = document.getElementById("ed-body"), upd = document.getElementById("ed-upd"),
+          est = document.getElementById("ed-est");
+      function hm(m) { m = Math.round(m); return m < 60 ? m + "m" : Math.floor(m / 60) + "h" + (m % 60 ? " " + (m % 60) + "m" : ""); }
       function load() {
         fetch(api, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
           if (d.error || d.waiting == null) throw new Error(d.error);
@@ -267,6 +271,12 @@
             "</span> in treatment &middot; <span class=n>" + d.total + "</span> total";
           var t = (d.updated || "").replace(/^\S+\s+/, "").replace(/:\d\d\s/, " ");
           upd.textContent = t ? "Updated " + t + " ↗" : "↗";
+          var e = d.estimate;
+          if (e && e.minutes != null) {
+            est.innerHTML = "ERstat estimate <span class=est>~" + hm(e.minutes) + "</span>" +
+              (e.lower != null && e.upper != null ? " (" + hm(e.lower) + "–" + hm(e.upper) + ")" : "") +
+              " &middot; <span class=low>tends to run low</span> ↗";
+          }
         }).catch(function () {
           body.textContent = "Wait-time numbers unavailable. Open the CGMH Smart ED Queue";
           upd.textContent = "↗";
