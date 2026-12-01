@@ -50,7 +50,12 @@
     .tag.pdf { color: var(--accent); }
     /* QR button: phones/tablets only */
     .qr { display: none; border: 0; background: var(--tag-bg); color: var(--text); border-radius: 6px; padding: 6px 10px; font: 600 13px/1.2 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
-    @media (hover: none) and (pointer: coarse) { .qr { display: inline-block; } }
+    @media (hover: none) and (pointer: coarse) {
+      .qr { display: inline-block; min-width: 56px; min-height: 44px; font-size: 15px; border-radius: 8px; }
+      li { padding-right: 10px; gap: 10px; }
+      li a.h { align-items: center; padding: 10px 14px; min-height: 56px; }
+      li a.h .tag { margin-left: auto; flex: 0 0 auto; min-width: 48px; text-align: center; font-size: 13px; padding: 8px 6px; border-radius: 8px; }
+    }
     #qrbox { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.75); display: none; align-items: center; justify-content: center; padding: 16px; }
     #qrbox.on { display: flex; }
     #qrbox .card { background: #fff; color: #111; border-radius: 14px; padding: 20px; width: 100%; max-width: 380px; text-align: center; }
