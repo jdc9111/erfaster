@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Patient handouts for the ER, grouped by topic and searchable." />
+  <title>Patient Handouts | ERFaster</title>
+  <style>
+    :root {
+      --bg: #f6f7f9; --panel: #ffffff; --text: #1b1f24; --muted: #5f6b7a;
+      --line: #e3e7ec; --accent: #d7261e; --hover: #fff3f2; --tag-bg: #eef1f5; --ok: #0f8a7e; --band: #b7791f;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121417; --panel: #1b1e23; --text: #e8eaed; --muted: #9aa4b1;
+        --line: #2c3139; --accent: #ff5a4f; --hover: #2a1f1f; --tag-bg: #2a2f37; --ok: #5fd0c3; --band: #f0b44c;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 16px; }
+    header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
+    .logo { font-weight: 800; font-size: 22px; letter-spacing: -0.5px; text-decoration: none; color: var(--text); }
+    .logo span { background: var(--accent); color: #fff; padding: 0 6px; border-radius: 4px; margin-right: 2px; }
+    .back { color: var(--muted); font-size: 13.5px; text-decoration: none; }
+    .back:hover { color: var(--accent); }
+    h1 { font-size: 20px; margin: 14px 0 4px; }
+    .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; }
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    #search, #cat {
+      padding: 9px 12px; font-size: 15px; border: 1px solid var(--line); border-radius: 8px;
+      background: var(--panel); color: var(--text);
+    }
+    #search { flex: 1; min-width: 220px; }
+    #cat { flex: 0 1 260px; min-width: 180px; }
+    #search:focus, #cat:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    section { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--band); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+    section h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--band); margin: 0; padding: 10px 14px 6px; }
+    ul { list-style: none; margin: 0; padding: 0 0 6px; }
+    li { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 0; }
+    li:hover { background: var(--hover); }
+    li a.h { flex: 1; display: flex; align-items: baseline; gap: 10px; padding: 8px 14px; text-decoration: none; color: var(--text); min-width: 0; }
+    .nm { font-weight: 600; }
+    .note { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+    .src { margin-left: auto; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+    .tag { font-size: 11px; font-weight: 700; color: var(--muted); background: var(--tag-bg); padding: 1px 6px; border-radius: 4px; }
+    .tag.pdf { color: var(--accent); }
+    .cp { border: 0; background: var(--tag-bg); color: var(--text); border-radius: 6px; padding: 4px 8px; font: 600 12px/1.2 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
+    .cp.ok { color: var(--ok); }
+    #status { color: var(--muted); padding: 20px 0; text-align: center; }
+    footer { margin-top: 20px; color: var(--muted); font-size: 12.5px; text-align: center; }
+    @media (max-width: 560px) { .src { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="logo" href="./"><span>ER</span>FASTER</a>
+      <a class="back" href="./">← Back to dashboard</a>
+    </header>
+    <h1>Patient Handouts</h1>
+    <p class="sub">Open a handout to print or send it. "Copy for EMR" copies a one-line note that the handout was given.</p>
+    <div class="filters">
+      <input id="search" type="search" placeholder="Search handouts…" autocomplete="off" />
+      <select id="cat" aria-label="Topic"><option value="">All topics</option></select>
+    </div>
+    <div id="list"></div>
+    <p id="status">Loading…</p>
+    <footer>Handouts link to the original publishers. Check the date and source before giving one out.<br>Changes, corrections or suggestions: <a href="mailto:info@erfaster.ca">info@erfaster.ca</a></footer>
+  </div>
+
+  <script>
+    // Data comes live from the Google Sheet "ERFaster patient handouts" (tab "Handouts").
+    // Columns: Category, Title, Note, Source, URL, Show. Only rows with Show = Y are listed.
+    var SHEET_ID = '1WHtWQEHz9zBI55yIFMFZ8BnDIMnKvT564IaV2V3FKvw';
+    var src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&sheet=Handouts';
+    var p = new URLSearchParams(location.search).get('src');
+    if (p && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) src = p;
+
+    // Used only if the sheet can't be reached.
+    var FALLBACK = [
+      ['Addiction', 'RVH RAAM Clinic: Patient Handout', 'Rapid Access Addiction Medicine, Barrie', 'RVH', 'https://www.rvh.on.ca/wp-content/uploads/2021/05/RAAM-Brochure-V2.0.pdf'],
+      ['Blood clots & blood thinners', 'Apixaban (Eliquis)', 'Patient guide to taking apixaban', 'Thrombosis Canada', 'https://thrombosiscanada.ca/uploads/patients%20&%20caregivers/Patient_Materials/1.%20Apixaban-04December2023.pdf'],
+      ['Blood clots & blood thinners', 'Atrial Fibrillation', '"You have AF": stroke risk and blood thinners', 'Thrombosis Canada', 'https://thrombosiscanada.ca/uploads/patients%20&%20caregivers/Patient_Materials/5.%20You%20have%20AF_29January2024.pdf'],
+      ['Blood clots & blood thinners', 'Deep Vein Thrombosis (DVT)', '2025 edition', 'Thrombosis Canada', 'https://thrombosiscanada.ca/uploads/publications/Patient/12.%20DVT-2025-Eng.pdf'],
+      ['Cancer', 'RVH Suspicion of Cancer (DAP)', 'What to expect and how to find the clinic', 'RVH', 'https://www.rvh.on.ca/wp-content/uploads/2021/03/Suspicion-of-Cancer-Diagnostic-Assessment-Program-SoC-DAP.pdf'],
+      ['Pregnancy', 'Bleeding During Early Pregnancy', 'Patient handout #2', 'PregnancyED', 'https://www.pregnancyed.com/_files/ugd/fa188c_a2c660ab6b784a358701e3d9e28ace65.pdf'],
+      ['Pregnancy', 'Early Pregnancy Loss', 'Patient handout #1', 'PregnancyED', 'https://www.pregnancyed.com/_files/ugd/fa188c_d46fa38d864a480883f809c750cd124d.pdf'],
+      ['Pregnancy', 'Ectopic Pregnancy', 'Patient handout #4', 'PregnancyED', 'https://www.pregnancyed.com/_files/ugd/fa188c_4e4f13668bac444cafa8b773274fb196.pdf'],
+      ['Pregnancy', 'Nausea and Vomiting in Pregnancy', 'SOGC patient handout (copy hosted by handouts.ca)', 'SOGC', 'https://www.handouts.ca/pdfs/Nausea-and-Vomiting-in-Pregnancy.pdf'],
+      ['Pregnancy', 'Pregnancy of Unknown Location', 'Patient handout #3', 'PregnancyED', 'https://www.pregnancyed.com/_files/ugd/fa188c_b4620c3577734f54ba871fb45f1b28fb.pdf'],
+      ['Stroke & TIA', 'RVH Stroke Prevention Clinic', 'Information for patients and families', 'RVH', 'https://www.rvh.on.ca/wp-content/uploads/2021/04/Stroke-Prevention-Clinic-Information-for-Patients-and-Families.pdf']
+    ].map(function (r) { return { cat: r[0], title: r[1], note: r[2], source: r[3], url: r[4] }; });
+
+    var DATA = [];
+
+    function parseCSV(text) {
+      var rows = [], row = [], f = '', q = false;
+      for (var i = 0; i < text.length; i++) {
+        var c = text[i];
+        if (q) {
+          if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+          else f += c;
+        } else if (c === '"') q = true;
+        else if (c === ',') { row.push(f); f = ''; }
+        else if (c === '\n' || c === '\r') {
+          if (c === '\r' && text[i + 1] === '\n') i++;
+          row.push(f); rows.push(row); row = []; f = '';
+        } else f += c;
+      }
+      if (f !== '' || row.length) { row.push(f); rows.push(row); }
+      return rows;
+    }
+    function esc(s) {
+      return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+    }
+    function safe(u) { return /^https?:\/\//i.test(u) || /^[\w\-./%]+$/.test(u) ? u : ''; }
+
+    function fromRows(rows) {
+      var h = rows[0].map(function (x) { return x.trim().toLowerCase(); });
+      function col(n) { return h.indexOf(n); }
+      var c = { cat: col('category'), title: col('title'), note: col('note'), source: col('source'), url: col('url'), show: col('show') };
+      return rows.slice(1).map(function (r) {
+        var o = {};
+        Object.keys(c).forEach(function (k) { o[k] = c[k] >= 0 ? (r[c[k]] || '').trim() : ''; });
+        return o;
+      }).filter(function (r) { return r.title && safe(r.url) && /^y/i.test(r.show); });
+    }
+
+    function load(list) {
+      DATA = list;
+      DATA.forEach(function (r) { r.cat = r.cat || 'Other'; });
+      DATA.sort(function (a, b) { return a.cat.localeCompare(b.cat) || a.title.localeCompare(b.title); });
+      var sel = document.getElementById('cat');
+      var cats = {};
+      DATA.forEach(function (r) { cats[r.cat] = 1; });
+      Object.keys(cats).sort().forEach(function (s) {
+        var o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o);
+      });
+      render();
+    }
+
+    function render() {
+      var q = document.getElementById('search').value.trim().toLowerCase();
+      var ct = document.getElementById('cat').value;
+      var groups = {}, order = [];
+      DATA.forEach(function (r, i) {
+        if (ct && r.cat !== ct) return;
+        if (q && [r.title, r.note, r.source, r.cat].join(' ').toLowerCase().indexOf(q) < 0) return;
+        if (!groups[r.cat]) { groups[r.cat] = ''; order.push(r.cat); }
+        var u = safe(r.url), ext = /^https?:/i.test(u);
+        groups[r.cat] += '<li><a class="h" href="' + esc(u) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' +
+          '<span><span class="nm">' + esc(r.title) + '</span>' + (r.note ? '<span class="note">' + esc(r.note) + '</span>' : '') + '</span>' +
+          '<span class="src">' + esc(r.source) + '</span>' +
+          (/\.pdf($|\?)/i.test(u) ? '<span class="tag pdf">PDF</span>' : '<span class="tag">WEB</span>') +
+          '</a><button class="cp" data-i="' + i + '">Copy for EMR</button></li>';
+      });
+      var html = order.map(function (c) { return '<section><h2>' + esc(c) + '</h2><ul>' + groups[c] + '</ul></section>'; }).join('');
+      document.getElementById('list').innerHTML = html;
+      var st = document.getElementById('status');
+      st.style.display = html ? 'none' : 'block';
+      st.textContent = html ? '' : 'No handouts match your search.';
+    }
+
+    function copyText(t, done) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(t).then(done, fallback);
+      } else fallback();
+      function fallback() {
+        var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { window.prompt('Copy this text:', t); }
+        document.body.removeChild(ta);
+      }
+    }
+
+    document.getElementById('list').addEventListener('click', function (e) {
+      var b = e.target.closest('button.cp');
+      if (!b) return;
+      var r = DATA[+b.getAttribute('data-i')];
+      copyText('Patient handout given: ' + r.title + (r.source ? ' (' + r.source + ')' : '') + '.', function () {
+        b.textContent = 'Copied'; b.classList.add('ok');
+        setTimeout(function () { b.textContent = 'Copy for EMR'; b.classList.remove('ok'); }, 2000);
+      });
+    });
+    document.getElementById('search').addEventListener('input', render);
+    document.getElementById('cat').addEventListener('change', render);
+
+    fetch(src).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.text();
+    }).then(function (t) {
+      if (/^\s*</.test(t)) throw new Error('not shared');
+      var list = fromRows(parseCSV(t));
+      if (!list.length) throw new Error('empty');
+      load(list);
+    }).catch(function () { load(FALLBACK); });
+  </script>
+</body>
+</html>
