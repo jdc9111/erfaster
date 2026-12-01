@@ -129,13 +129,12 @@
     </div>
 
     <!--
-      HOW TO ADD A LINK
-      Copy one <li> line into the right section and change the href, name, note and tag.
-      Tag: <span class="tag pdf">PDF</span> for PDFs, <span class="tag">WEB</span> for websites.
-      To add a new section, copy a whole <section> block.
+      LINKS COME FROM THE GOOGLE SHEET "ERFaster dashboard links" (tabs Links and Sections).
+      Edit the sheet to add, change or hide links. The sections below are only a built-in
+      fallback, shown until the sheet loads or if it can't be reached.
     -->
 
-    <div class="grid">
+    <div class="grid" id="grid">
 
       <section class="c-blue">
         <h2>Requisitions &amp; forms</h2>
@@ -278,6 +277,58 @@
       load();
       setInterval(load, 120000);
     })();
+    // Load links from the Google Sheet and rebuild the grid. Falls back to the HTML above on any error.
+    (function () {
+      var SHEET = "1cTFaLSTOouqNqXj2_xRyFZ0JGDVtJICJtHH6BrJ0X4c";
+      var COLOURS = ["blue", "teal", "purple", "amber", "green", "red", "slate"];
+      function url(tab) { return "https://docs.google.com/spreadsheets/d/" + SHEET + "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent(tab); }
+      function csv(text) {
+        var rows = [], row = [], f = "", q = false;
+        for (var i = 0; i < text.length; i++) {
+          var c = text[i];
+          if (q) { if (c === "\"") { if (text[i + 1] === "\"") { f += c; i++; } else q = false; } else f += c; }
+          else if (c === "\"") q = true;
+          else if (c === ",") { row.push(f); f = ""; }
+          else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+          else f += c;
+        }
+        if (f !== "" || row.length) { row.push(f); rows.push(row); }
+        var h = rows.shift().map(function (x) { return x.trim().toLowerCase(); });
+        return rows.map(function (r) { var o = {}; h.forEach(function (k, j) { if (k) o[k] = (r[j] || "").trim(); }); return o; });
+      }
+      function get(tab) {
+        return fetch(url(tab)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+          .then(function (t) { if (/^\s*</.test(t)) throw new Error("not shared"); return csv(t); });
+      }
+      function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
+      function safe(u) { return /^https?:\/\//i.test(u) || /^[\w.\/-]+$/.test(u) ? u : ""; }
+      function shown(x) { return !/^n/i.test(x.show || ""); }
+      Promise.all([get("Sections"), get("Links")]).then(function (res) {
+        var secs = res[0].filter(function (s) { return s.section && shown(s); });
+        var links = res[1].filter(function (l) { return l.section && l.name && safe(l.url) && shown(l); });
+        if (!links.length) throw new Error("empty");
+        var known = secs.map(function (s) { return s.section; }), hidden = res[0].filter(function (s) { return !shown(s); }).map(function (s) { return s.section; });
+        links.forEach(function (l) { if (known.indexOf(l.section) < 0 && hidden.indexOf(l.section) < 0) { known.push(l.section); secs.push({ section: l.section, colour: "green" }); } });
+        var html = secs.map(function (s) {
+          var items = links.filter(function (l) { return l.section === s.section; })
+            .sort(function (a, b) { return a.name.localeCompare(b.name); });
+          if (!items.length) return "";
+          var col = COLOURS.indexOf((s.colour || "").toLowerCase()) >= 0 ? s.colour.toLowerCase() : "green";
+          return "<section class=\"c-" + col + "\"><h2>" + esc(s.section) + "</h2><ul>" + items.map(function (l) {
+            var u = safe(l.url), tag = (l.tag || (/\.pdf($|\?)/i.test(u) ? "PDF" : "WEB")).toUpperCase();
+            var newTab = !/^[\w-]+\.html$/i.test(u);
+            return "<li><a href=\"" + esc(u) + "\"" + (newTab ? " target=\"_blank\" rel=\"noopener\"" : "") + ">" +
+              (l.icon && safe(l.icon) ? "<img class=\"icon\" src=\"" + esc(l.icon) + "\" alt=\"\" width=\"22\" height=\"22\" />" : "") +
+              "<span class=\"name\">" + esc(l.name) + (l.note ? "<span class=\"note\">" + esc(l.note) + "</span>" : "") + "</span>" +
+              "<span class=\"tag" + (tag === "PDF" ? " pdf" : "") + "\">" + esc(tag) + "</span></a></li>";
+          }).join("") + "</ul></section>";
+        }).join("");
+        document.getElementById("grid").innerHTML = html;
+        var box = document.getElementById("search");
+        if (box.value) box.dispatchEvent(new Event("input"));
+      }).catch(function (e) { console.warn("Using built-in links:", e); });
+    })();
+
     // Quick filter: hides links (and empty sections) that don't match the search box.
     var box = document.getElementById('search');
     box.addEventListener('input', function () {
