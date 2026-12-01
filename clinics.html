@@ -57,6 +57,7 @@
     }
     .btn.alt { background: var(--tag-bg); color: var(--text); }
     .copied { color: var(--ok); font-size: 13px; font-weight: 600; }
+    .plabel { display: block; color: var(--muted); font-size: 12.5px; margin: 0 0 4px; }
     textarea.pnote {
       width: 100%; margin: 0 0 10px; padding: 8px 10px; font: 14px/1.4 inherit; font-family: inherit;
       border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); resize: vertical;
@@ -153,7 +154,8 @@
       var c = {
         id: col('id'), type: col('type'), name: col('name'), spec: col('specialty'), clinic: col('clinic / practice'),
         address: col('address'), city: col('city'), postal: col('postal code'), phone: col('phone'), fax: col('fax'),
-        email: col('email'), web: col('website'), notes: col('referral notes'), show: col('show on site')
+        email: col('email'), web: col('website'), notes: col('referral notes'), show: col('show on site'),
+        instr: col('patient instructions')
       };
       DATA = rows.slice(1).map(function (r) {
         var o = {};
@@ -197,7 +199,8 @@
           '<span class="kind">' + (/clinic/i.test(r.type) ? 'CLINIC' : 'MD') + '</span>' +
           '<span><span class="nm">' + esc(r.name) + '</span> <span class="sp">' + esc(r.spec) + '</span></span>' +
           '<span class="city">' + esc(r.city) + '</span></summary><div class="body"><dl>' + rows + '</dl>' +
-          '<textarea class="pnote" rows="2" placeholder="Optional note for the patient sheet (e.g. call within 1 week to book)"></textarea>' +
+          '<label class="plabel">Instructions on the patient sheet (edit before printing)</label>' +
+          '<textarea class="pnote" rows="3" placeholder="Optional, e.g. call within 1 week to book">' + esc(r.instr) + '</textarea>' +
           '<div class="actions"><button class="btn" data-act="print">Print patient sheet</button>' +
           '<button class="btn alt" data-act="copy">Copy for EMR</button><span class="copied" hidden>Copied</span></div>' +
           '</div></details>';
@@ -224,7 +227,6 @@
       tr('Clinic', r.clinic && r.clinic !== r.name ? r.clinic : '');
       tr('Address', addressLine(r));
       tr('Phone', r.phone);
-      tr('Fax', r.fax);
       tr('Email', r.email);
       tr('Website', webUrl(r.web));
       document.getElementById('sheet').innerHTML =
