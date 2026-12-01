@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Find local clinics and specialists, print a contact sheet for the patient, or copy a note for the EMR." />
+  <title>Clinics &amp; Referrals | ERFaster</title>
+  <style>
+    :root {
+      --bg: #f6f7f9; --panel: #ffffff; --text: #1b1f24; --muted: #5f6b7a;
+      --line: #e3e7ec; --accent: #d7261e; --hover: #fff3f2; --tag-bg: #eef1f5; --ok: #0f8a7e;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121417; --panel: #1b1e23; --text: #e8eaed; --muted: #9aa4b1;
+        --line: #2c3139; --accent: #ff5a4f; --hover: #2a1f1f; --tag-bg: #2a2f37; --ok: #5fd0c3;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 16px; }
+    header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
+    .logo { font-weight: 800; font-size: 22px; letter-spacing: -0.5px; text-decoration: none; color: var(--text); }
+    .logo span { background: var(--accent); color: #fff; padding: 0 6px; border-radius: 4px; margin-right: 2px; }
+    .back { color: var(--muted); font-size: 13.5px; text-decoration: none; }
+    .back:hover { color: var(--accent); }
+    h1 { font-size: 20px; margin: 14px 0 4px; }
+    .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; }
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    #search, #spec {
+      padding: 9px 12px; font-size: 15px; border: 1px solid var(--line); border-radius: 8px;
+      background: var(--panel); color: var(--text);
+    }
+    #search { flex: 1; min-width: 220px; }
+    #spec { flex: 0 1 260px; min-width: 180px; }
+    #search:focus, #spec:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    details.res { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
+    summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; padding: 11px 14px; }
+    summary::-webkit-details-marker { display: none; }
+    summary:hover { background: var(--hover); }
+    summary .nm { font-weight: 650; }
+    summary .sp { color: var(--muted); font-size: 13px; }
+    summary .city { margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .kind { font-size: 11px; font-weight: 700; letter-spacing: .3px; color: var(--muted); background: var(--tag-bg); padding: 1px 6px; border-radius: 4px; }
+    .body { padding: 2px 16px 14px; border-top: 1px solid var(--line); }
+    dl { display: grid; grid-template-columns: 90px 1fr; gap: 4px 12px; margin: 12px 0; font-size: 14px; }
+    dt { color: var(--muted); }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    dd a { color: var(--accent); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      display: inline-block; padding: 7px 12px; border-radius: 7px; border: 0; cursor: pointer;
+      background: var(--accent); color: #fff; font: 600 14px/1.2 inherit; font-family: inherit;
+    }
+    .btn.alt { background: var(--tag-bg); color: var(--text); }
+    .copied { color: var(--ok); font-size: 13px; font-weight: 600; }
+    textarea.pnote {
+      width: 100%; margin: 0 0 10px; padding: 8px 10px; font: 14px/1.4 inherit; font-family: inherit;
+      border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); resize: vertical;
+    }
+    #status { color: var(--muted); padding: 20px 0; text-align: center; }
+    footer { margin-top: 20px; color: var(--muted); font-size: 12.5px; text-align: center; }
+
+    /* Patient sheet: only visible when printing */
+    #sheet { display: none; }
+    @media print {
+      @page { margin: 18mm; }
+      body { background: #fff; color: #000; font-size: 13pt; }
+      .wrap { display: none; }
+      #sheet { display: block; }
+      #sheet h1 { font-size: 20pt; margin: 0 0 2pt; }
+      #sheet .sp { font-size: 13pt; color: #333; margin: 0 0 14pt; }
+      #sheet table { border-collapse: collapse; width: 100%; margin-bottom: 14pt; }
+      #sheet th { text-align: left; vertical-align: top; width: 28%; padding: 5pt 10pt 5pt 0; color: #444; font-weight: 600; }
+      #sheet td { padding: 5pt 0; border-bottom: 1px solid #ddd; }
+      #sheet .box { border: 1.5px solid #000; border-radius: 6px; padding: 10pt 12pt; margin: 0 0 14pt; white-space: pre-wrap; }
+      #sheet .lines div { border-bottom: 1px solid #999; height: 24pt; }
+      #sheet .head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #000; padding-bottom: 6pt; margin-bottom: 14pt; font-size: 11pt; }
+      #sheet .foot { margin-top: 18pt; font-size: 9.5pt; color: #444; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="logo" href="./"><span>ER</span>FASTER</a>
+      <a class="back" href="./">← Back to dashboard</a>
+    </header>
+    <h1>Clinics &amp; Referrals</h1>
+    <p class="sub">Find a local clinic or specialist, then print a contact sheet for the patient or copy a note for the chart.</p>
+    <div class="filters">
+      <input id="search" type="search" placeholder="Search name, clinic, specialty or town…" autocomplete="off" />
+      <select id="spec" aria-label="Specialty"><option value="">All specialties</option></select>
+    </div>
+    <div id="list"></div>
+    <p id="status">Loading…</p>
+    <footer>Directory compiled from public listings. Confirm details before referring. Source: Collingwood Specialists Directory.</footer>
+  </div>
+
+  <div id="sheet"></div>
+
+  <script>
+    // Data comes live from the Google Sheet "Collingwood Specialists Directory" (tab "Directory").
+    // Only rows with "Show on site" = Y are shown.
+    var SHEET_ID = '1ogPwGKH87vpWDda-P_xA_-W0LpdLRdRt1s610iY5Y2o';
+    var src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&sheet=Directory';
+    // Local testing only: ?src=file.csv
+    var p = new URLSearchParams(location.search).get('src');
+    if (p && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) src = p;
+
+    var DATA = [];
+
+    function parseCSV(text) {
+      var rows = [], row = [], f = '', q = false;
+      for (var i = 0; i < text.length; i++) {
+        var c = text[i];
+        if (q) {
+          if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+          else f += c;
+        } else if (c === '"') q = true;
+        else if (c === ',') { row.push(f); f = ''; }
+        else if (c === '\n' || c === '\r') {
+          if (c === '\r' && text[i + 1] === '\n') i++;
+          row.push(f); rows.push(row); row = []; f = '';
+        } else f += c;
+      }
+      if (f !== '' || row.length) { row.push(f); rows.push(row); }
+      return rows;
+    }
+    function esc(s) {
+      return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+    }
+    function linkPhones(s) {
+      return esc(s).replace(/(1-)?\(?(\d{3})\)?[\s.-]?(\d{3})-(\d{4})/g, function (m, one, a, b, c) {
+        return '<a href="tel:+1' + a + b + c + '">' + m + '</a>';
+      });
+    }
+    function webUrl(u) { return /^https?:\/\//i.test(u) ? u : ''; }
+    function addressLine(r) {
+      return [r.address, [r.city, r.city ? 'ON' : '', r.postal].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    }
+    function today() {
+      var d = new Date();
+      return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    }
+
+    function load(rows) {
+      var h = rows[0].map(function (x) { return x.trim().toLowerCase(); });
+      function col(name) { return h.indexOf(name); }
+      var c = {
+        id: col('id'), type: col('type'), name: col('name'), spec: col('specialty'), clinic: col('clinic / practice'),
+        address: col('address'), city: col('city'), postal: col('postal code'), phone: col('phone'), fax: col('fax'),
+        email: col('email'), web: col('website'), notes: col('referral notes'), show: col('show on site')
+      };
+      DATA = rows.slice(1).map(function (r) {
+        var o = {};
+        Object.keys(c).forEach(function (k) { o[k] = c[k] >= 0 ? (r[c[k]] || '').trim() : ''; });
+        return o;
+      }).filter(function (r) { return r.name && /^y/i.test(r.show); });
+      // "See clinic CLN-002" style notes: point to the clinic's own row by name.
+      var byId = {};
+      DATA.forEach(function (r) { if (r.id) byId[r.id] = r; });
+      DATA.forEach(function (r) {
+        var m = r.notes.match(/^See clinic (\S+)$/i);
+        if (m) r.notes = byId[m[1]] ? 'See ' + byId[m[1]].name : '';
+      });
+      DATA.sort(function (a, b) { return a.name.replace(/^Dr\.?\s+/, '').localeCompare(b.name.replace(/^Dr\.?\s+/, '')); });
+
+      var specs = {};
+      DATA.forEach(function (r) { r.spec.split(';').forEach(function (s) { s = s.trim(); if (s) specs[s] = 1; }); });
+      var sel = document.getElementById('spec');
+      Object.keys(specs).sort().forEach(function (s) {
+        var o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o);
+      });
+      render();
+    }
+
+    function render() {
+      var q = document.getElementById('search').value.trim().toLowerCase();
+      var sp = document.getElementById('spec').value;
+      var html = '';
+      DATA.forEach(function (r, i) {
+        if (sp && r.spec.split(';').map(function (s) { return s.trim(); }).indexOf(sp) < 0) return;
+        if (q && [r.name, r.spec, r.clinic, r.city, r.notes, r.address].join(' ').toLowerCase().indexOf(q) < 0) return;
+        var rows = '';
+        if (r.clinic && r.clinic !== r.name) rows += '<dt>Clinic</dt><dd>' + esc(r.clinic) + '</dd>';
+        rows += '<dt>Address</dt><dd>' + esc(addressLine(r) || 'Not listed') + '</dd>';
+        if (r.phone) rows += '<dt>Phone</dt><dd>' + linkPhones(r.phone) + '</dd>';
+        if (r.fax) rows += '<dt>Fax</dt><dd>' + esc(r.fax) + '</dd>';
+        if (r.email) rows += '<dt>Email</dt><dd>' + esc(r.email) + '</dd>';
+        if (webUrl(r.web)) rows += '<dt>Website</dt><dd><a href="' + esc(r.web) + '" target="_blank" rel="noopener">' + esc(r.web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</a></dd>';
+        if (r.notes) rows += '<dt>Notes</dt><dd>' + linkPhones(r.notes) + '</dd>';
+        html += '<details class="res" data-i="' + i + '"><summary>' +
+          '<span class="kind">' + (/clinic/i.test(r.type) ? 'CLINIC' : 'MD') + '</span>' +
+          '<span><span class="nm">' + esc(r.name) + '</span> <span class="sp">' + esc(r.spec) + '</span></span>' +
+          '<span class="city">' + esc(r.city) + '</span></summary><div class="body"><dl>' + rows + '</dl>' +
+          '<textarea class="pnote" rows="2" placeholder="Optional note for the patient sheet (e.g. call within 1 week to book)"></textarea>' +
+          '<div class="actions"><button class="btn" data-act="print">Print patient sheet</button>' +
+          '<button class="btn alt" data-act="copy">Copy for EMR</button><span class="copied" hidden>Copied</span></div>' +
+          '</div></details>';
+      });
+      document.getElementById('list').innerHTML = html;
+      var st = document.getElementById('status');
+      st.style.display = html ? 'none' : 'block';
+      st.textContent = html ? '' : 'No clinics match your search.';
+    }
+
+    function emrText(r) {
+      var lines = ['Referral resource given to patient: ' + r.name + (r.spec ? ' (' + r.spec + ')' : '')];
+      if (r.clinic && r.clinic !== r.name) lines.push('Clinic: ' + r.clinic);
+      if (addressLine(r)) lines.push('Address: ' + addressLine(r));
+      var tel = [r.phone && 'Phone: ' + r.phone, r.fax && 'Fax: ' + r.fax].filter(Boolean).join(' | ');
+      if (tel) lines.push(tel);
+      if (webUrl(r.web)) lines.push('Website: ' + r.web);
+      return lines.join('\n');
+    }
+
+    function printSheet(r, note) {
+      var rows = '';
+      function tr(k, v) { if (v) rows += '<tr><th>' + k + '</th><td>' + esc(v) + '</td></tr>'; }
+      tr('Clinic', r.clinic && r.clinic !== r.name ? r.clinic : '');
+      tr('Address', addressLine(r));
+      tr('Phone', r.phone);
+      tr('Fax', r.fax);
+      tr('Email', r.email);
+      tr('Website', webUrl(r.web));
+      document.getElementById('sheet').innerHTML =
+        '<div class="head"><strong>Collingwood General and Marine Hospital · Emergency Department</strong><span>' + today() + '</span></div>' +
+        '<p style="margin:0 0 4pt;font-size:12pt">Your follow-up contact</p>' +
+        '<h1>' + esc(r.name) + '</h1><p class="sp">' + esc(r.spec) + '</p>' +
+        '<table>' + rows + '</table>' +
+        (note ? '<p style="margin:0 0 4pt;font-weight:600">Instructions</p><div class="box">' + esc(note) + '</div>'
+              : '<p style="margin:0 0 4pt;font-weight:600">Instructions</p><div class="lines"><div></div><div></div><div></div></div>') +
+        '<p class="foot">If your symptoms get worse or you are worried, return to the Emergency Department or call 911. ' +
+        'Contact details come from public listings and can change; call ahead to confirm.</p>';
+      window.print();
+    }
+
+    function copyText(t, done) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(t).then(done, function () { fallback(); });
+      } else fallback();
+      function fallback() {
+        var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { window.prompt('Copy this text:', t); }
+        document.body.removeChild(ta);
+      }
+    }
+
+    document.getElementById('list').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-act]');
+      if (!b) return;
+      var d = b.closest('details'), r = DATA[+d.getAttribute('data-i')];
+      if (b.getAttribute('data-act') === 'print') printSheet(r, d.querySelector('.pnote').value.trim());
+      else copyText(emrText(r), function () {
+        var s = d.querySelector('.copied'); s.hidden = false; setTimeout(function () { s.hidden = true; }, 2000);
+      });
+    });
+    document.getElementById('search').addEventListener('input', render);
+    document.getElementById('spec').addEventListener('change', render);
+
+    fetch(src).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.text();
+    }).then(function (t) {
+      if (/^\s*</.test(t)) throw new Error('not shared');
+      load(parseCSV(t));
+    }).catch(function () {
+      document.getElementById('status').textContent =
+        'Could not load the clinic list. Check your connection and try again.';
+    });
+  </script>
+</body>
+</html>
