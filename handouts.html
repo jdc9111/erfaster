@@ -48,8 +48,17 @@
     .src { margin-left: auto; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
     .tag { font-size: 11px; font-weight: 700; color: var(--muted); background: var(--tag-bg); padding: 1px 6px; border-radius: 4px; }
     .tag.pdf { color: var(--accent); }
-    .cp { border: 0; background: var(--tag-bg); color: var(--text); border-radius: 6px; padding: 4px 8px; font: 600 12px/1.2 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
-    .cp.ok { color: var(--ok); }
+    /* QR button: phones/tablets only */
+    .qr { display: none; border: 0; background: var(--tag-bg); color: var(--text); border-radius: 6px; padding: 6px 10px; font: 600 13px/1.2 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
+    @media (hover: none) and (pointer: coarse) { .qr { display: inline-block; } }
+    #qrbox { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.75); display: none; align-items: center; justify-content: center; padding: 16px; }
+    #qrbox.on { display: flex; }
+    #qrbox .card { background: #fff; color: #111; border-radius: 14px; padding: 20px; width: 100%; max-width: 380px; text-align: center; }
+    #qrbox .card h3 { margin: 0 0 4px; font-size: 17px; }
+    #qrbox .card p { margin: 0 0 14px; font-size: 13px; color: #555; }
+    #qrcode { display: flex; justify-content: center; }
+    #qrcode img, #qrcode canvas { width: 100% !important; max-width: 320px; height: auto !important; }
+    #qrbox button { margin-top: 16px; border: 0; background: #d7261e; color: #fff; border-radius: 8px; padding: 10px 22px; font: 600 15px/1.2 inherit; font-family: inherit; }
     #status { color: var(--muted); padding: 20px 0; text-align: center; }
     footer { margin-top: 20px; color: var(--muted); font-size: 12.5px; text-align: center; }
     @media (max-width: 560px) { .src { display: none; } }
@@ -62,7 +71,7 @@
       <a class="back" href="./">← Back to dashboard</a>
     </header>
     <h1>Patient Handouts</h1>
-    <p class="sub">Open a handout to print or send it. "Copy for EMR" copies a one-line note that the handout was given.</p>
+    <p class="sub">Open a handout to print or send it. On a phone, tap QR to show a code the patient can scan.</p>
     <div class="filters">
       <input id="search" type="search" placeholder="Search handouts…" autocomplete="off" />
       <select id="cat" aria-label="Topic"><option value="">All topics</option></select>
@@ -72,6 +81,17 @@
     <footer>Handouts link to the original publishers. Check the date and source before giving one out.<br>Changes, corrections or suggestions: <a href="mailto:info@erfaster.ca">info@erfaster.ca</a></footer>
   </div>
 
+  <div id="qrbox" role="dialog" aria-modal="true" aria-label="QR code">
+    <div class="card">
+      <h3 id="qrtitle"></h3>
+      <p>Scan with your phone camera to open this handout.</p>
+      <div id="qrcode"></div>
+      <button type="button" id="qrclose">Close</button>
+    </div>
+  </div>
+
+  <!-- QR codes are drawn in the browser; the handout link is not sent anywhere. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
     // Data comes live from the Google Sheet "ERFaster patient handouts" (tab "Handouts").
     // Columns: Category, Title, Note, Source, URL, Show. Only rows with Show = Y are listed.
@@ -156,7 +176,7 @@
           '<span><span class="nm">' + esc(r.title) + '</span>' + (r.note ? '<span class="note">' + esc(r.note) + '</span>' : '') + '</span>' +
           '<span class="src">' + esc(r.source) + '</span>' +
           (/\.pdf($|\?)/i.test(u) ? '<span class="tag pdf">PDF</span>' : '<span class="tag">WEB</span>') +
-          '</a><button class="cp" data-i="' + i + '">Copy for EMR</button></li>';
+          '</a><button class="qr" data-i="' + i + '" aria-label="Show QR code">QR</button></li>';
       });
       var html = order.map(function (c) { return '<section><h2>' + esc(c) + '</h2><ul>' + groups[c] + '</ul></section>'; }).join('');
       document.getElementById('list').innerHTML = html;
@@ -165,26 +185,26 @@
       st.textContent = html ? '' : 'No handouts match your search.';
     }
 
-    function copyText(t, done) {
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(t).then(done, fallback);
-      } else fallback();
-      function fallback() {
-        var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); done(); } catch (e) { window.prompt('Copy this text:', t); }
-        document.body.removeChild(ta);
+    var box = document.getElementById('qrbox');
+    function showQR(r) {
+      var url = new URL(safe(r.url), location.href).href;
+      var el = document.getElementById('qrcode');
+      el.innerHTML = '';
+      document.getElementById('qrtitle').textContent = r.title;
+      if (window.QRCode) {
+        new QRCode(el, { text: url, width: 320, height: 320, correctLevel: QRCode.CorrectLevel.M });
+      } else {
+        el.textContent = 'QR code could not load. Check your connection.';
       }
+      box.classList.add('on');
     }
+    function hideQR() { box.classList.remove('on'); }
+    box.addEventListener('click', function (e) { if (e.target === box || e.target.id === 'qrclose') hideQR(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideQR(); });
 
     document.getElementById('list').addEventListener('click', function (e) {
-      var b = e.target.closest('button.cp');
-      if (!b) return;
-      var r = DATA[+b.getAttribute('data-i')];
-      copyText('Patient handout given: ' + r.title + (r.source ? ' (' + r.source + ')' : '') + '.', function () {
-        b.textContent = 'Copied'; b.classList.add('ok');
-        setTimeout(function () { b.textContent = 'Copy for EMR'; b.classList.remove('ok'); }, 2000);
-      });
+      var b = e.target.closest('button.qr');
+      if (b) showQR(DATA[+b.getAttribute('data-i')]);
     });
     document.getElementById('search').addEventListener('input', render);
     document.getElementById('cat').addEventListener('change', render);
