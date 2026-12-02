@@ -166,6 +166,18 @@
     }
     
     @media (max-width: 700px) { .tagline { display: none; } #tiles { gap: 10px; margin-bottom: 10px; } .tile { padding: 12px 14px; } .tile .tn { display: none; } .tile .ti { width: 34px; height: 34px; font-size: 15px; } }
+    /* Colour scheme: white with ERFaster red accents */
+    :root { --bg: #f7f7f8; --red: #d7261e; --red-tint: #fff6f5; --red-line: #f3c7c4; --red-soft: #fdeceb; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #121417; --red: #ff5a4f; --red-tint: #2a1c1c; --red-line: #5a2c2a; --red-soft: #3a2220; } }
+    section[class*="c-"] { --sc: var(--red); --st: var(--panel); border-top: 1px solid var(--line); }
+    section h2 { color: var(--text); font-size: 12.5px; display: flex; align-items: center; }
+    section h2::before { content: ""; width: 4px; height: 13px; background: var(--red); border-radius: 2px; margin-right: 9px; flex-shrink: 0; }
+    section li a:hover, section li a:focus { background: var(--red-tint); }
+    .tile { --sc: var(--red); --st: var(--panel); background: var(--red-tint); border: 1px solid var(--red-line); }
+    .tile:hover { border-color: var(--red); }
+    .ed { border-left: 1px solid var(--line); }
+    .ed b { color: var(--red); }
+    @media (max-width: 700px) { section h2 { justify-content: flex-start; } section h2::after { margin-left: auto; } }
   </style>
 </head>
 <body>
