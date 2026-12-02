@@ -127,13 +127,56 @@
       .grid.searching section h2::after { display: none; }
     }
     footer { margin-top: 24px; color: var(--muted); font-size: 12.5px; text-align: center; }
+
+    /* ---- Design refresh: bright, clean, card-based ---- */
+    :root { --bg: #f3f6fa; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08); }
+    @media (prefers-color-scheme: dark) { :root { --shadow: none; } }
+    header {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+      padding: 14px 18px; gap: 12px 20px;
+    }
+    .logo { font-size: 26px; }
+    .tagline { color: var(--muted); font-size: 13.5px; border-left: 1px solid var(--line); padding-left: 16px; }
+    .searchbox { flex: 1; min-width: 220px; position: relative; }
+    .searchbox svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    .searchbox #search { width: 100%; padding: 11px 12px 11px 38px; border-radius: 10px; background: var(--bg); }
+    .ed { border-radius: 14px; box-shadow: var(--shadow); padding: 12px 18px; }
+    section { border-radius: 14px; box-shadow: var(--shadow); }
+    section h2 { padding: 12px 16px; }
+    li a { padding: 11px 16px; }
+    /* Featured pages (anything tagged PAGE) become tiles across the top */
+    #tiles { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 16px; }
+    #tiles:empty { display: none; }
+    .tile {
+      display: flex; align-items: center; gap: 14px; padding: 16px 18px; text-decoration: none; color: var(--text);
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+      border-left: 5px solid var(--sc); transition: transform .12s, box-shadow .12s;
+    }
+    .tile:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(16,24,40,.10); }
+    .tile .ti { width: 42px; height: 42px; border-radius: 11px; background: var(--st); color: var(--sc);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-weight: 800; font-size: 18px; }
+    .tile .ti img { width: 24px; height: 24px; }
+    .tile .tt { font-weight: 700; font-size: 15.5px; display: block; }
+    .tile .tn { color: var(--muted); font-size: 12.5px; display: block; margin-top: 2px; }
+    .tile .go { margin-left: auto; color: var(--sc); font-size: 20px; }
+    /* Masonry-style columns so short boxes don't leave gaps */
+    @media (min-width: 701px) {
+      .grid { display: block; column-count: 2; column-gap: 16px; }
+      .grid section { break-inside: avoid; margin-bottom: 16px; display: inline-block; width: 100%; }
+    }
+    
+    @media (max-width: 700px) { .tagline { display: none; } #tiles { gap: 10px; margin-bottom: 10px; } .tile { padding: 12px 14px; } .tile .tn { display: none; } .tile .ti { width: 34px; height: 34px; font-size: 15px; } }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <a class="logo" href="/"><span>ER</span>FASTER</a>
-      <input id="search" type="search" placeholder="Search links…" title="Press / to jump here" autocomplete="off" />
+      <span class="tagline">Forms, referrals and tools for the ER shift</span>
+      <div class="searchbox">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Search links…  (press /)" title="Press / to jump here" autocomplete="off" />
+      </div>
     </header>
 
     <div class="ed" id="ed">
@@ -147,6 +190,8 @@
       Edit the sheet to add, change or hide links. The sections below are only a built-in
       fallback, shown until the sheet loads or if it can't be reached.
     -->
+
+    <div id="tiles"></div>
 
     <div class="grid" id="grid">
 
@@ -332,16 +377,49 @@
           }).join("") + "</ul></section>";
         }).join("");
         document.getElementById("grid").innerHTML = html;
+        promote();
         var box = document.getElementById("search");
         if (box.value) box.dispatchEvent(new Event("input"));
       }).catch(function (e) { console.warn("Using built-in links:", e); });
     })();
+
+    // Featured pages: every link tagged PAGE moves out of its box into a tile across the top.
+    // Its box disappears if nothing else is left in it.
+    function promote() {
+      var tiles = document.getElementById('tiles');
+      tiles.innerHTML = '';
+      document.querySelectorAll('#grid section').forEach(function (sec) {
+        sec.querySelectorAll('li').forEach(function (li) {
+          var a = li.querySelector('a'), tag = li.querySelector('.tag');
+          if (!a || !tag || tag.textContent.trim() !== 'PAGE') return;
+          var name = a.querySelector('.name'), note = a.querySelector('.note'), icon = a.querySelector('img.icon');
+          var title = name ? name.firstChild.textContent.trim() : a.textContent.trim();
+          var t = document.createElement('a');
+          t.className = 'tile ' + sec.className.split(' ').filter(function (c) { return /^c-/.test(c); }).join(' ');
+          t.href = a.getAttribute('href');
+          t.innerHTML = '<span class="ti"></span><span><span class="tt"></span><span class="tn"></span></span><span class="go" aria-hidden="true">›</span>';
+          if (icon) t.querySelector('.ti').appendChild(icon.cloneNode());
+          else t.querySelector('.ti').textContent = title.charAt(0);
+          t.querySelector('.tt').textContent = title;
+          t.querySelector('.tn').textContent = note ? note.textContent : '';
+          tiles.appendChild(t);
+          li.remove();
+        });
+        if (!sec.querySelector('li')) sec.remove();
+      });
+    }
+    promote();
 
     // Quick filter: hides links (and empty sections) that don't match the search box.
     var box = document.getElementById('search');
     box.addEventListener('input', function () {
       var q = box.value.trim().toLowerCase();
       var any = false;
+      document.querySelectorAll('#tiles .tile').forEach(function (t) {
+        var hit = !q || t.textContent.toLowerCase().indexOf(q) !== -1;
+        t.style.display = hit ? '' : 'none';
+        if (hit) any = true;
+      });
       document.querySelectorAll('section').forEach(function (sec) {
         var shown = 0;
         sec.querySelectorAll('li').forEach(function (li) {
