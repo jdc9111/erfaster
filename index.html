@@ -112,6 +112,20 @@
     .ed .n { font-size: 17px; font-weight: 800; }
     .ed .upd { margin-left: auto; color: var(--muted); font-size: 12.5px; }
     #nomatch { display: none; color: var(--muted); padding: 24px 0; text-align: center; }
+    /* Phones: sections fold into an accordion; tap a heading to open it. Search opens everything. */
+    @media (max-width: 700px) {
+      .grid { gap: 10px; }
+      section h2 { cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+        padding: 15px 16px; font-size: 13.5px; -webkit-tap-highlight-color: transparent; user-select: none; }
+      section h2::after { content: ""; width: 8px; height: 8px; margin-left: 12px; flex-shrink: 0;
+        border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s; }
+      section.open h2::after { transform: rotate(-135deg); }
+      section:not(.open) h2 { border-bottom: 0; }
+      section:not(.open) ul { display: none; }
+      .grid.searching section ul { display: block; }
+      .grid.searching section h2 { border-bottom: 1px solid var(--line); }
+      .grid.searching section h2::after { display: none; }
+    }
     footer { margin-top: 24px; color: var(--muted); font-size: 12.5px; text-align: center; }
   </style>
 </head>
@@ -340,6 +354,12 @@
         if (shown) any = true;
       });
       document.getElementById('nomatch').style.display = any ? 'none' : 'block';
+      document.getElementById('grid').classList.toggle('searching', !!q);
+    });
+    // Phone accordion: tap a section heading to open or close it.
+    document.getElementById('grid').addEventListener('click', function (e) {
+      var h = e.target.closest('section > h2');
+      if (h && window.matchMedia('(max-width: 700px)').matches) h.parentNode.classList.toggle('open');
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === '/' && document.activeElement !== box) { e.preventDefault(); box.focus(); }
