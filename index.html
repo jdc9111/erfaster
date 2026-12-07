@@ -388,7 +388,7 @@
           var col = COLOURS.indexOf((s.colour || "").toLowerCase()) >= 0 ? s.colour.toLowerCase() : "green";
           return "<section class=\"c-" + col + "\"><h2>" + esc(s.section) + "</h2><ul>" + items.map(function (l) {
             var u = safe(l.url), tag = (l.tag || (/\.pdf($|\?)/i.test(u) ? "PDF" : "WEB")).toUpperCase();
-            var newTab = !/^[\w-]+\.html$/i.test(u);
+            var newTab = !/^[\w\/-]+\.html$/i.test(u);
             return "<li><a href=\"" + esc(u) + "\"" + (newTab ? " target=\"_blank\" rel=\"noopener\"" : "") + ">" +
               (l.icon && safe(l.icon) ? "<img class=\"icon\" src=\"" + esc(l.icon) + "\" alt=\"\" width=\"22\" height=\"22\" />" : "") +
               "<span class=\"name\">" + esc(l.name) + (l.note ? "<span class=\"note\">" + esc(l.note) + "</span>" : "") + "</span>" +
